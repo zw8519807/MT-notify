@@ -41,7 +41,7 @@ namespace MTNotify {
   [StructLayout(LayoutKind.Sequential)]
   public struct PropertyKey { public Guid fmtid; public int pid;
     public PropertyKey(Guid g, int p) { fmtid = g; pid = p; } }
-  [StructLayout(LayoutKind.Explicit)]
+  [StructLayout(LayoutKind.Explicit, Size = 24)]
   public struct PropVariant {
     [FieldOffset(0)] public ushort vt;
     [FieldOffset(8)] public IntPtr pointerValue;
@@ -49,7 +49,12 @@ namespace MTNotify {
       PropVariant pv = new PropVariant();
       pv.vt = 31; // VT_LPWSTR
       pv.pointerValue = Marshal.StringToCoTaskMemUni(s);
-      return pv; } }
+      return pv; }
+    public void Clear() {
+      if (vt == 31 && pointerValue != IntPtr.Zero) {
+        Marshal.FreeCoTaskMem(pointerValue);
+        pointerValue = IntPtr.Zero;
+        vt = 0; } } }
   [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"),
    InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
   public interface IPropertyStore {
@@ -69,9 +74,13 @@ namespace MTNotify {
       // PKEY_AppUserModel_ID {9F4C2855-9F98-11D0-A51D-00A0C9061BF7}, pid 5
       PropertyKey key = new PropertyKey(new Guid("9F4C2855-9F98-11D0-A51D-00A0C9061BF7"), 5);
       PropVariant pv = PropVariant.FromString(appId);
-      ps.SetValue(ref key, ref pv);
-      ps.Commit();
-      pf.Save(lnkPath, false);
+      try {
+        ps.SetValue(ref key, ref pv);
+        ps.Commit();
+        pf.Save(lnkPath, false);
+      } finally {
+        pv.Clear();
+      }
     } }
 }
 '@

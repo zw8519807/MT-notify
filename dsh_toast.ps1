@@ -12,10 +12,10 @@ param(
 # deletes it. msg.txt must be UTF-8; it is read with -Encoding UTF8.
 $msgFile = Join-Path $PSScriptRoot 'msg.txt'
 if (Test-Path -LiteralPath $msgFile) {
-  $raw = Get-Content -LiteralPath $msgFile -Encoding UTF8
-  if ($raw.Count -ge 1 -and $raw[0]) { $Title = $raw[0] }
+  $raw = @(Get-Content -LiteralPath $msgFile -Encoding UTF8)
+  if ($raw.Count -ge 1 -and $raw[0]) { $Title = [string]$raw[0] }
   if ($raw.Count -ge 2) { $Message = ($raw[1..($raw.Count-1)] -join ' ') }
-  Remove-Item -LiteralPath $msgFile -Force
+  Remove-Item -LiteralPath $msgFile -Force -ErrorAction SilentlyContinue
 }
 [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
 $template = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)
